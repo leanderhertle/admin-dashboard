@@ -22,14 +22,14 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 'lts/*'
           cache: npm
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
 
@@ -50,9 +50,11 @@ jobs:
               $v = (Get-Content VERSION.txt -Raw).Trim()
             }
           }
-          if (gh release view "v$v" 2>$null) { throw "Release v$v gibt es schon – andere Version eintragen" }
+          gh release view "v$v" *> $null
+          if ($LASTEXITCODE -eq 0) { throw "Release v$v gibt es schon – andere Version eintragen" }
           "version=$v" >> $env:GITHUB_OUTPUT
           Write-Host "Version: $v"
+          exit 0  # sonst zählt der (gewollt) fehlgeschlagene „gh release view“ als Fehler des Schritts
 
       - name: Bauen (build.ps1)
         shell: pwsh

@@ -1,0 +1,69 @@
+# „Release bauen“: in GitHub unter Actions → Release bauen → Run workflow starten.
+# Baut Oberfläche, App und Installer auf einem Windows-Rechner von GitHub und legt ein Release an.
+# Das Dashboard findet es über Einstellungen → Updates (bzw. automatisch) und installiert es.
+name: Release bauen
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version (leer = letzte Version + 1, z. B. 6.0.3 → 6.0.4)'
+        required: false
+        default: ''
+      notes:
+        description: 'Was ist neu? (erscheint im Update-Fenster)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 'lts/*'
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Version bestimmen
+        id: ver
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          $v = "$env:INPUT_VERSION".Trim().TrimStart('v')
+          if (-not $v) {
+            $last = gh release list --limit 1 --json tagName --jq '.[0].tagName' 2>$null
+            if ($last) {
+              $n = ($last.TrimStart('v').Split('-')[0].Split('.') + @('0','0','0'))[0..2] | ForEach-Object { [int]$_ }
+              $v = "$($n[0]).$($n[1]).$($n[2] + 1)"
+            } else {
+              $v = (Get-Content VERSION.txt -Raw).Trim()
+            }
+          }
+          if (gh release view "v$v" 2>$null) { throw "Release v$v gibt es schon – andere Version eintragen" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+          Write-Host "Version: $v"
+
+      - name: Bauen (build.ps1)
+        shell: pwsh
+        run: ./build.ps1 -Version '${{ steps.ver.outputs.version }}'
+
+      - name: Release anlegen
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          $v = '${{ steps.ver.outputs.version }}'
+          $notes = if ("$env:NOTES".Trim()) { $env:NOTES } else { "Version $v" }
+          gh release create "v$v" "installer/AdminDashboardReact-Setup-$v.exe" --title "Admin Dashboard React $v" --notes "$notes" --target "${{ github.sha }}"

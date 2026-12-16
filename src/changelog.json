@@ -1,5 +1,13 @@
 [
   {
+    "version": "6.1.1",
+    "date": "2026-12-16",
+    "items": [
+      "Erstes Update über den neuen Weg: Hinweis unten rechts, Installieren mit Fortschrittsfenster, Neustart und dieses Fenster.",
+      "Sonst keine Änderungen gegenüber 6.1.0."
+    ]
+  },
+  {
     "version": "6.1.0",
     "date": "2026-12-16",
     "items": [

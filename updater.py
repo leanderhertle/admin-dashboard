@@ -1,16 +1,18 @@
-"""Updates aus einem privaten GitHub-Repository.
+"""Updates aus dem öffentlichen GitHub-Repository (Vorbild: mortel / Tauri-Updater).
 
-Ablauf: In GitHub wird der Workflow „Release bauen“ per „Run workflow“ gestartet. Er baut Installer und legt ein
-Release (Tag vX.Y.Z) an. Das Dashboard fragt die GitHub-API nach dem neuesten Release, vergleicht die Version,
-lädt den Installer und startet ihn still. Der Installer beendet das Dashboard, ersetzt die Programmdateien und
-startet es neu. Benutzerdaten in %APPDATA% bleiben erhalten.
+Ablauf: In GitHub startet man Actions → „Release“ → Run workflow. Der Workflow baut den Installer, signiert ihn und
+legt ein Release vX.Y.Z mit dem Installer und einer latest.json an. Das Dashboard liest
+  https://github.com/<REPO>/releases/latest/download/latest.json
+(ohne Token, das Repository ist öffentlich), vergleicht die Version, lädt den Installer, prüft Prüfsumme und
+Signatur und startet ihn dann „passiv“ (Fortschrittsfenster, keine Fragen). Der Installer beendet das Dashboard,
+ersetzt die Programmdateien und startet es neu. Benutzerdaten in %APPDATA% bleiben erhalten.
 
-Zugang: Repository „besitzer/name“ und ein Fine-grained Token mit nur „Contents: Read-only“ auf dieses eine
-Repository. Der Token wird mit Windows-DPAPI verschlüsselt in update.json gespeichert (nur dieser Windows-Benutzer
-kann ihn entschlüsseln) und nie ins Repository geschrieben.
+Signatur: Ed25519 über "<version>\\n<sha256 des Installers>". Den geheimen Schlüssel kennt nur der Workflow
+(Repository-Secret UPDATE_SIGNING_KEY), der öffentliche steht hier in PUBKEY. Ein Installer, der nicht dazu passt,
+wird nie gestartet – auch nicht, wenn jemand das Release austauscht.
 """
 import base64
-import ctypes
+import hashlib
 import json
 import os
 import re
@@ -20,32 +22,15 @@ import tempfile
 import threading
 import urllib.error
 import urllib.request
-from ctypes import wintypes
-from urllib.parse import urlparse
 
-ASSET_RE = re.compile(r"^AdminDashboardReact-Setup-.*\.exe$", re.I)
-API = "https://api.github.com"
+import ed25519
 
-
-# ---------- Token verschlüsseln (DPAPI, ohne Zusatzpakete) ----------
-class _Blob(ctypes.Structure):
-    _fields_ = [("cbData", wintypes.DWORD), ("pbData", ctypes.POINTER(ctypes.c_char))]
-
-
-def _dpapi(data: bytes, protect: bool) -> bytes:
-    c = ctypes.windll.crypt32
-    k = ctypes.windll.kernel32
-    buf = ctypes.create_string_buffer(data, len(data))
-    src = _Blob(len(data), ctypes.cast(buf, ctypes.POINTER(ctypes.c_char)))
-    dst = _Blob()
-    fn = c.CryptProtectData if protect else c.CryptUnprotectData
-    ok = fn(ctypes.byref(src), None, None, None, None, 0x1, ctypes.byref(dst))  # 0x1 = UI_FORBIDDEN
-    if not ok:
-        raise OSError("DPAPI fehlgeschlagen")
-    try:
-        return ctypes.string_at(dst.pbData, dst.cbData)
-    finally:
-        k.LocalFree(dst.pbData)
+REPO = "leanderhertle/admin-dashboard"
+LATEST = "https://github.com/%s/releases/latest/download/latest.json" % REPO
+PUBKEY = "2q2HCo+BJgM7L/0mGFRsF5TwOkaaJCU/t92T0jOqyyw="
+PLATFORM = "windows-x86_64"
+NAME_RE = re.compile(r"^AdminDashboardReact-Setup-[\w.-]+\.exe$", re.I)
+URL_RE = re.compile(r"^https://github\.com/%s/releases/download/[^?#]+$" % re.escape(REPO))
 
 
 def _vt(v: str):
@@ -54,15 +39,16 @@ def _vt(v: str):
     return tuple(int(x) for x in (nums + ["0", "0", "0"])[:3])
 
 
-class _NoAuthOnRedirect(urllib.request.HTTPRedirectHandler):
-    """GitHub leitet Downloads auf einen anderen Server um; dort darf der Token NICHT mitgeschickt werden."""
+def signed_message(version: str, sha256_hex: str) -> bytes:
+    return ("%s\n%s" % (version, sha256_hex.lower())).encode("utf-8")
 
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        new = super().redirect_request(req, fp, code, msg, headers, newurl)
-        if new is not None and urlparse(newurl).netloc != urlparse(req.full_url).netloc:
-            new.headers.pop("Authorization", None)
-            new.unredirected_hdrs.pop("Authorization", None)
-        return new
+
+def verify(version: str, sha256_hex: str, sig_b64: str, pubkey_b64: str = PUBKEY) -> bool:
+    try:
+        return ed25519.verify(base64.b64decode(pubkey_b64), signed_message(version, sha256_hex),
+                              base64.b64decode(sig_b64))
+    except Exception:
+        return False
 
 
 class Updater:
@@ -82,32 +68,15 @@ class Updater:
         except (OSError, ValueError):
             return {}
 
-    def _token(self):
-        enc = self._load().get("token")
-        if not enc:
-            return ""
-        try:
-            return _dpapi(base64.b64decode(enc), False).decode("utf-8")
-        except Exception:
-            return ""
-
     def get(self):
-        c = self._load()
-        return {"repo": c.get("repo", ""), "has_token": bool(c.get("token")), "auto": c.get("auto", True),
-                "version": self.version, "frozen": bool(getattr(sys, "frozen", False))}
+        return {"auto": self._load().get("auto", True), "version": self.version, "repo": REPO,
+                "frozen": bool(getattr(sys, "frozen", False))}
 
-    def set(self, repo="", token=None, auto=True):
-        """token=None -> unverändert lassen, "" -> löschen."""
-        repo = (repo or "").strip().strip("/")
-        if repo.startswith("https://github.com/"):
-            repo = repo[len("https://github.com/"):]
-        if repo and not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
-            return {"ok": False, "error": "Repository bitte als besitzer/name angeben"}
+    def set(self, auto=True):
         c = self._load()
-        c["repo"], c["auto"] = repo, bool(auto)
-        if token is not None:
-            token = token.strip()
-            c["token"] = base64.b64encode(_dpapi(token.encode("utf-8"), True)).decode("ascii") if token else ""
+        c.pop("repo", None)   # Reste der früheren privaten Variante (Token) entfernen
+        c.pop("token", None)
+        c["auto"] = bool(auto)
         tmp = self.file + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(c, f)
@@ -115,38 +84,34 @@ class Updater:
         return {"ok": True, **self.get()}
 
     # ---------- GitHub ----------
-    def _req(self, url, accept="application/vnd.github+json"):
-        h = {"Accept": accept, "User-Agent": "AdminDashboard-Updater", "X-GitHub-Api-Version": "2022-11-28"}
-        tok = self._token()
-        if tok:
-            h["Authorization"] = "Bearer " + tok
-        opener = urllib.request.build_opener(_NoAuthOnRedirect(), urllib.request.HTTPSHandler(context=self.ssl_ctx))
+    def _open(self, url):
+        h = {"User-Agent": "AdminDashboard-Updater", "Cache-Control": "no-cache"}
+        opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=self.ssl_ctx))
         return opener.open(urllib.request.Request(url, headers=h), timeout=30)
 
     def check(self):
-        c = self._load()
-        if not c.get("repo"):
-            return {"ok": False, "error": "Kein Repository eingetragen"}
-        if not c.get("token"):
-            return {"ok": False, "error": "Kein Zugangs-Token eingetragen"}
         try:
-            with self._req("%s/repos/%s/releases/latest" % (API, c["repo"])) as r:
-                rel = json.load(r)
+            with self._open(LATEST) as r:
+                j = json.loads(r.read(256 * 1024).decode("utf-8"))
         except urllib.error.HTTPError as e:
-            msg = {401: "Token ungültig oder abgelaufen", 403: "Kein Zugriff (Token-Rechte prüfen)",
-                   404: "Repository oder Release nicht gefunden (oder Token ohne Zugriff)"}.get(e.code, "GitHub-Fehler %s" % e.code)
+            msg = "Noch kein Release veröffentlicht" if e.code == 404 else "GitHub-Fehler %s" % e.code
             return {"ok": False, "error": msg}
         except Exception as e:
             return {"ok": False, "error": "Keine Verbindung zu GitHub (%s)" % e}
-        asset = next((a for a in rel.get("assets", []) if ASSET_RE.match(a.get("name", ""))), None)
-        latest = (rel.get("tag_name") or "").lstrip("vV")
+        latest = str(j.get("version") or "").lstrip("vV")
+        p = (j.get("platforms") or {}).get(PLATFORM) or {}
+        asset = None
+        if p.get("url") and p.get("sha256") and p.get("signature"):
+            name = p["url"].rsplit("/", 1)[-1]
+            if URL_RE.match(p["url"]) and NAME_RE.match(name):
+                asset = {"url": p["url"], "name": name, "size": int(p.get("size") or 0),
+                         "sha256": p["sha256"].lower(), "signature": p["signature"]}
         info = {"ok": True, "current": self.version, "latest": latest, "newer": _vt(latest) > _vt(self.version),
-                "notes": rel.get("body") or "", "date": rel.get("published_at", ""),
-                "asset": asset and {"id": asset["id"], "name": asset["name"], "size": asset["size"]}}
+                "notes": j.get("notes") or [], "date": j.get("pub_date", ""), "asset": asset}
         self._latest = info
         return info
 
-    # ---------- Herunterladen + installieren ----------
+    # ---------- Herunterladen, prüfen, installieren ----------
     def install(self):
         if not getattr(sys, "frozen", False):
             return {"ok": False, "error": "Installieren geht nur in der installierten App (nicht beim Start als Skript)"}
@@ -156,9 +121,9 @@ class Updater:
         if not info.get("newer"):
             return {"ok": False, "error": "Schon aktuell"}
         if not info.get("asset"):
-            return {"ok": False, "error": "Im Release fehlt der Installer"}
+            return {"ok": False, "error": "Im Release fehlt der Installer oder seine Signatur"}
         with self._lock:
-            if self.prog["state"] == "download":
+            if self.prog["state"] in ("download", "verify", "install"):
                 return {"ok": True}
             self.prog = {"state": "download", "done": 0, "total": info["asset"]["size"], "error": ""}
         threading.Thread(target=self._download_and_run, args=(info,), daemon=True).start()
@@ -171,20 +136,30 @@ class Updater:
         a = info["asset"]
         path = os.path.join(tempfile.gettempdir(), a["name"])
         try:
-            url = "%s/repos/%s/releases/assets/%s" % (API, self._load()["repo"], a["id"])
-            with self._req(url, accept="application/octet-stream") as r, open(path + ".part", "wb") as f:
+            h = hashlib.sha256()
+            with self._open(a["url"]) as r, open(path + ".part", "wb") as f:
                 while True:
                     chunk = r.read(256 * 1024)
                     if not chunk:
                         break
                     f.write(chunk)
+                    h.update(chunk)
                     self.prog["done"] += len(chunk)
-            if os.path.getsize(path + ".part") != a["size"]:
+            self.prog["state"] = "verify"
+            if a["size"] and os.path.getsize(path + ".part") != a["size"]:
                 raise OSError("Download unvollständig")
+            if h.hexdigest() != a["sha256"]:
+                raise OSError("Prüfsumme stimmt nicht – Update wird nicht installiert")
+            if not verify(info["latest"], a["sha256"], a["signature"]):
+                raise OSError("Signatur ungültig – Update wird nicht installiert")
             os.replace(path + ".part", path)
             self.prog["state"] = "install"
-            # still installieren; der Installer beendet das Dashboard selbst und startet es danach neu
-            subprocess.Popen([path, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-"],
+            # passiv: Fortschrittsfenster, keine Fragen; der Installer beendet das Dashboard und startet es neu
+            subprocess.Popen([path, "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-"],
                              creationflags=0x00000008 | 0x00000200)  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
         except Exception as e:
+            try:
+                os.remove(path + ".part")
+            except OSError:
+                pass
             self.prog = {"state": "error", "done": 0, "total": 0, "error": str(e)}

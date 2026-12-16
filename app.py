@@ -2367,9 +2367,9 @@ class Api:
     def upd_get(self):
         return self._upd().get()
 
-    def upd_set(self, repo="", token=None, auto=True):
+    def upd_set(self, auto=True):
         try:
-            return self._upd().set(repo, token, auto)
+            return self._upd().set(auto)
         except Exception as e:
             return {"ok": False, "error": str(e)}
 

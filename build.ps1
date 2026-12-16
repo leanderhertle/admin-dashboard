@@ -32,7 +32,7 @@ $pyArgs = @('pyi_build.py', '--clean', '--noconfirm', '--noconsole', '--onedir',
   '--icon', 'app.ico', '--version-file', 'version_info.txt') + $splash + @(
   '--add-data', 'dashboard.html;.', '--add-data', 'legacy_dashboard.html;.', '--add-data', 'app.ico;.',
   '--add-data', 'VERSION.txt;.', '--add-data', 'gesicht;gesicht',
-  '--hidden-import', 'updater', '--hidden-import', 'win32com.client', '--hidden-import', 'pythoncom',
+  '--hidden-import', 'updater', '--hidden-import', 'ed25519', '--hidden-import', 'win32com.client', '--hidden-import', 'pythoncom',
   '--hidden-import', 'pywintypes', '--hidden-import', 'win32timezone', '--hidden-import', 'cv2', 'app.py')
 & $Python @pyArgs; Check 'PyInstaller'
 if (-not (Test-Path dist\AdminDashboardReact\AdminDashboardReact.exe)) { throw 'AdminDashboardReact.exe fehlt' }

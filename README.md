@@ -17,14 +17,20 @@ python app.py      # startet die App
 
 - **Lokal:** `powershell -ExecutionPolicy Bypass -File build.ps1` → `installer\AdminDashboardReact-Setup-<Version>.exe`
   (braucht Inno Setup). Beendet keine laufende App.
-- **Über GitHub (privates Repository):** Actions → „Release bauen“ → *Run workflow*. Version leer lassen = letzte + 1.
-  Der Workflow (`.github/workflows/release.yml`) ruft `build.ps1` auf und legt ein Release `vX.Y.Z` mit dem Installer an.
-- **Im Programm:** Zahnrad → *Updates…*: Repository (`besitzer/name`) und Token eintragen. Prüft beim Start und alle
-  6 h (abschaltbar), oben rechts erscheint dann „Update X.Y.Z“. *Installieren* lädt den Installer, startet ihn still,
-  das Dashboard wird beendet, ersetzt und neu gestartet. Code: `updater.py`, `src\lib\update.tsx`, `UpdateDialog.tsx`.
-- **Token:** GitHub → Settings → Developer settings → Fine-grained tokens → nur dieses Repository,
-  Repository permissions → *Contents: Read-only*. Wird per Windows-DPAPI verschlüsselt in
-  `%APPDATA%\AdminDashboardReact\update.json` gespeichert, nie im Repository.
+- **Neue Version veröffentlichen** (wie bei mortel):
+  1. Version in `VERSION.txt` erhöhen und oben in `src/changelog.json` einen Eintrag ergänzen.
+  2. Hochladen (auf `main`). Der Workflow „Prüfen“ (`check.yml`) baut die Oberfläche und prüft, ob Changelog und Version zusammenpassen.
+  3. Auf GitHub unter Actions → *Release* → *Run workflow* starten. Die Action baut den Installer, signiert ihn und
+     legt Tag `vX.Y.Z` und Release mit Installer und `latest.json` an (`make_latest.py`). Installierte Apps finden das Update von selbst.
+- **Im Programm:** 4 s nach dem Start und danach alle 6 h liest das Dashboard
+  `https://github.com/leanderhertle/admin-dashboard/releases/latest/download/latest.json` (öffentlich, kein Token).
+  Bei einer neuen Version erscheint unten rechts ein Hinweis mit *Installieren*. Das Dashboard lädt dann, prüft Prüfsumme
+  und Signatur und startet den Installer passiv (Fortschrittsfenster, danach Neustart). Nach dem Update öffnet sich
+  „Was ist neu“ einmal. Zahnrad → *Nach Updates suchen* / *Was ist neu*. Code: `updater.py`, `src\lib\update.tsx`,
+  `UpdateDialog.tsx`, `WhatsNew.tsx`.
+- **Signatur:** Ed25519 (`ed25519.py`, reines Python) über `<version>\n<sha256 des Installers>`. Der öffentliche Schlüssel
+  steht in `updater.py` (`PUBKEY`). Der geheime Schlüssel muss als Repository-Secret `UPDATE_SIGNING_KEY` eingetragen sein
+  und gehört nie ins Repository. Ohne passenden Schlüssel bricht der Workflow ab, bevor ein Release entsteht.
 - **Eigene Installation:** eigene AppId, Ordner `%LOCALAPPDATA%\Programs\AdminDashboardReact`, exe
   `AdminDashboardReact.exe`, Autostart-Eintrag `AdminDashboardReact`. Ersetzt die alte App also nicht.
   Erst beim endgültigen Umstieg auf die alten Namen/AppId umstellen.
@@ -37,7 +43,7 @@ python app.py      # startet die App
   eigener Autostart-Name (`RUN_NAME`). Läuft also neben der installierten App bzw. `dev\app.py`.
 - Eigener HTTP-Port 42011 (`HTTP_PORT`). pywebview nimmt sonst immer 42001; läuft schon eine andere
   Dashboard-Instanz, bekommt das Fenster sonst deren alte Oberfläche.
-- Update-Funktionen `upd_*` (→ `updater.py`).
+- Update-Funktionen `upd_get`, `upd_set(auto)`, `upd_check`, `upd_install`, `upd_progress` (→ `updater.py`).
 - Pause/Sperre-Abdeckung nutzt vorerst noch die alte Oberfläche (`legacy_dashboard.html`).
 
 ## Stand

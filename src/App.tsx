@@ -13,6 +13,8 @@ import { ServersProvider } from '@/lib/servers'
 import { StateProvider, useAppState } from '@/lib/state'
 import { UpdateProvider } from '@/lib/update'
 import { UpdateDialog } from '@/components/dash/UpdateDialog'
+import { WhatsNew } from '@/components/dash/WhatsNew'
+import { Toaster } from 'sonner'
 import { WeatherProvider } from '@/lib/weather'
 
 function Shell() {
@@ -67,6 +69,16 @@ export default function App() {
             <Background />
             <Shell />
             <UpdateDialog />
+            <WhatsNew />
+            <Toaster
+              theme="dark"
+              position="bottom-right"
+              closeButton
+              toastOptions={{
+                style: { background: 'rgb(24 21 18 / .94)', border: '1px solid rgb(255 255 255 / .08)', color: 'var(--ink)', borderRadius: 18 },
+                actionButtonStyle: { background: 'var(--glut)', color: '#1a0d03', fontWeight: 600 },
+              }}
+            />
           </UpdateProvider>
         </WeatherProvider>
       </ServersProvider>

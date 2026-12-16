@@ -1,0 +1,20 @@
+[
+  {
+    "version": "6.1.0",
+    "date": "2026-12-16",
+    "items": [
+      "Updates wie bei Mortel: Das Dashboard holt neue Versionen direkt von GitHub, ganz ohne Zugangs-Token.",
+      "Jedes Update ist signiert. Ein Installer, der nicht aus dem eigenen GitHub-Workflow stammt, wird nie gestartet.",
+      "Beim Start erscheint unten rechts ein Hinweis, wenn eine neue Version da ist. Installiert wird erst nach deinem Klick, mit Fortschrittsfenster und Neustart.",
+      "Nach jedem Update zeigt „Was ist neu“ einmal, was sich geändert hat. Später jederzeit über Zahnrad → Was ist neu."
+    ]
+  },
+  {
+    "version": "6.0.0",
+    "date": "2026-12-16",
+    "items": [
+      "Erste React-Version: Look „Glut“ mit warmem Holo-Hintergrund.",
+      "Kacheln Server, Wetter, Fällig, Arbeitstag, Aufgaben und Antwortzeiten."
+    ]
+  }
+]

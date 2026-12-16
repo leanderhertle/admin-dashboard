@@ -1,5 +1,13 @@
 [
   {
+    "version": "6.1.2",
+    "date": "2026-12-16",
+    "items": [
+      "Strg+Shift+L sperrt alle Monitore, Strg+Shift+P startet eine Pause (50 Minuten), wie im alten Dashboard.",
+      "Entsperren mit deinem bisherigen Passwort: einfach auf der Abdeckung tippen. Ist noch keins gespeichert, fragt das Dashboard beim ersten Mal danach."
+    ]
+  },
+  {
     "version": "6.1.1",
     "date": "2026-12-16",
     "items": [

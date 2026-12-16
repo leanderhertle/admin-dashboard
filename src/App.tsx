@@ -15,6 +15,7 @@ import { UpdateProvider } from '@/lib/update'
 import { UpdateDialog } from '@/components/dash/UpdateDialog'
 import { WhatsNew } from '@/components/dash/WhatsNew'
 import { Toaster } from 'sonner'
+import { LockKeys } from '@/lib/lock'
 import { WeatherProvider } from '@/lib/weather'
 
 function Shell() {
@@ -70,6 +71,7 @@ export default function App() {
             <Shell />
             <UpdateDialog />
             <WhatsNew />
+            <LockKeys />
             <Toaster
               theme="dark"
               position="bottom-right"

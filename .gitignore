@@ -1,0 +1,42 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Bau-Ergebnisse (entstehen bei build.ps1 / npm run build bzw. im GitHub-Workflow)
+build/
+installer/
+dashboard.html
+version_info.txt
+*.spec
+__pycache__/
+*.pyc
+
+# niemals hochladen: Benutzerdaten, Zugangsdaten, Aufnahmen
+state*.json
+update.json
+notepad.json
+browser.json
+.env
+helps/
+.claude/
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

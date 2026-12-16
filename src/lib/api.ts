@@ -55,11 +55,15 @@ function mock(name: string, args: unknown[]): unknown {
     case 'save_state':
       return null
     case 'upd_get':
-      return { repo: '', has_token: false, auto: true, version: 'dev', frozen: false }
+      return { repo: 'leanderhertle/admin-dashboard', auto: true, version: 'dev', frozen: false }
     case 'upd_set':
-      return { ok: true, repo: args[0] ?? '', has_token: !!args[1], auto: !!args[2], version: 'dev', frozen: false }
+      return { ok: true, repo: 'leanderhertle/admin-dashboard', auto: !!args[0], version: 'dev', frozen: false }
     case 'upd_check':
-      return { ok: false, error: 'Browser-Vorschau: keine Verbindung zu app.py' }
+      // Beispiel, damit Hinweis und Update-Fenster in der Vorschau sichtbar sind
+      return {
+        ok: true, current: 'dev', latest: '9.9.9', newer: true, date: '', asset: { url: '', name: 'Beispiel.exe', size: 57_000_000 },
+        notes: ['Beispiel-Update in der Browser-Vorschau.', 'Installieren geht nur in der installierten App.'],
+      }
     case 'upd_install':
       return { ok: false, error: 'Browser-Vorschau' }
     case 'check_servers': {

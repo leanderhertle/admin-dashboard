@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowDownToLine, CalendarDays, Sunrise, Sunset } from 'lucide-react'
-import { useUpdate } from '@/lib/update'
+import { CalendarDays, Sunrise, Sunset } from 'lucide-react'
 import { useWeather, wxInfo } from '@/lib/weather'
 
 const greet = (h: number) => (h < 5 ? 'Gute Nacht' : h < 11 ? 'Guten Morgen' : h < 14 ? 'Mahlzeit' : h < 18 ? 'Guten Tag' : 'Guten Abend')
@@ -9,7 +8,6 @@ const greet = (h: number) => (h < 5 ? 'Gute Nacht' : h < 11 ? 'Guten Morgen' : h
 export function Hero({ version }: { version: string }) {
   const [now, setNow] = useState(() => new Date())
   const { w } = useWeather()
-  const upd = useUpdate()
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 1000)
     return () => window.clearInterval(id)
@@ -21,11 +19,6 @@ export function Hero({ version }: { version: string }) {
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       <div className="flex items-center justify-end gap-2 text-xs text-[var(--ink-2)]">
-        {upd.info?.newer && (
-          <button onClick={() => upd.setOpen(true)} className="flex items-center gap-2 rounded-full bg-[var(--glut)] px-3.5 py-2 font-medium text-[#1a0d03]">
-            <ArrowDownToLine className="size-4" /> Update {upd.info.latest}
-          </button>
-        )}
         {w && cur && (
           <span className="gloss flex items-center gap-2 rounded-full px-3.5 py-2">
             <cur.icon className="size-4 text-[var(--glut-2)]" />

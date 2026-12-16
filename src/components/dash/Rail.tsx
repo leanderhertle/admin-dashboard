@@ -1,5 +1,5 @@
 import { forwardRef, type ComponentProps } from 'react'
-import { ArrowDownToLine, CalendarDays, Home, Inbox, Server, Settings, type LucideIcon } from 'lucide-react'
+import { ArrowDownToLine, CalendarDays, Home, Inbox, Server, Settings, Sparkles, type LucideIcon } from 'lucide-react'
 import { BG_MODES, useBgMode } from '@/components/bg/Background'
 import {
   DropdownMenu,
@@ -71,8 +71,11 @@ function SettingsMenu() {
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => upd.setOpen(true)}>
-          <ArrowDownToLine /> Updates…
+          <ArrowDownToLine /> Nach Updates suchen
           {upd.info?.newer && <span className="ml-auto text-xs text-[var(--glut)]">{upd.info.latest} verfügbar</span>}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => upd.setNewsOpen(true)}>
+          <Sparkles /> Was ist neu
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

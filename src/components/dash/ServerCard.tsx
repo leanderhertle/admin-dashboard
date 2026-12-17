@@ -1,4 +1,6 @@
-import { Server } from 'lucide-react'
+import { useState } from 'react'
+import { Server, Settings2 } from 'lucide-react'
+import { ServerDialog } from './ServerDialog'
 import { HIST, useServers } from '@/lib/servers'
 import { Big, Tile } from './Tile'
 
@@ -8,9 +10,10 @@ export function ServerCard() {
   const known = servers.filter((s) => last(s.id))
   const up = known.filter((s) => last(s.id)!.up).length
   const down = known.length - up
+  const [open, setOpen] = useState(false)
 
   return (
-    <Tile title="Server" icon={Server} meta="letzte 12 min">
+    <Tile title="Server" icon={Server} meta={<span className="flex items-center gap-2">letzte 12 min<button aria-label="Server verwalten" title="Alle Server, hinzufügen und bearbeiten" onClick={() => setOpen(true)} className="gloss grid size-7 place-items-center rounded-full text-[var(--ink-2)] hover:text-[var(--ink)]"><Settings2 className="size-3.5" /></button></span>}>
       <div className="flex h-full gap-4">
         <div className="flex flex-col justify-end">
           <Big unit={`/ ${servers.length}`}>{known.length ? up : '–'}</Big>
@@ -37,6 +40,7 @@ export function ServerCard() {
           })}
         </div>
       </div>
+      <ServerDialog open={open} onOpenChange={setOpen} />
     </Tile>
   )
 }

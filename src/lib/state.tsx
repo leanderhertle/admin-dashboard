@@ -13,12 +13,17 @@ export type Task = {
   items?: TaskItem[]
   pri?: string
   color?: string
+  cc?: string
   due?: string
+  rm?: string
+  rems?: string[]
+  cr?: number
   done?: boolean
   doneAt?: number
   arch?: boolean
 }
-export type AppState = { servers?: Server[]; tasks?: Task[]; [k: string]: unknown }
+export type Phone = { id: string; name: string; abt?: string; ext?: string; mob?: string; mail?: string }
+export type AppState = { servers?: Server[]; tasks?: Task[]; phones?: Phone[]; notes?: Record<string, object>; [k: string]: unknown }
 
 type Ctx = { S: AppState | null; update: (fn: (s: AppState) => AppState) => void }
 const StateCtx = createContext<Ctx>({ S: null, update: () => {} })

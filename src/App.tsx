@@ -1,13 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Background } from '@/components/bg/Background'
-import { DayGauge } from '@/components/dash/DayGauge'
-import { DueCard } from '@/components/dash/DueCard'
-import { Hero } from '@/components/dash/Hero'
-import { LatencyCard } from '@/components/dash/LatencyCard'
-import { Rail } from '@/components/dash/Rail'
-import { ServerCard } from '@/components/dash/ServerCard'
-import { TasksCard } from '@/components/dash/TasksCard'
-import { WeatherCard } from '@/components/dash/WeatherCard'
+import { Rail, toggleFull } from '@/components/dash/Rail'
+import { AddTileDialog, ViewDialog, ViewGrid, useViews } from '@/components/dash/Grid'
+import type { View } from '@/lib/views'
 import { call, isApp } from '@/lib/api'
 import { ServersProvider } from '@/lib/servers'
 import { StateProvider, useAppState } from '@/lib/state'
@@ -17,46 +12,69 @@ import { WhatsNew } from '@/components/dash/WhatsNew'
 import { Toaster } from 'sonner'
 import { LockKeys } from '@/lib/lock'
 import { WeatherProvider } from '@/lib/weather'
+import { TaskUiProvider } from '@/components/dash/TaskDialog'
+import { NotesProvider } from '@/lib/notes'
+import { TaskReminders } from '@/lib/reminders'
+import { OutlookProvider } from '@/lib/outlook'
+import { SettingsProvider } from '@/components/dash/SettingsDialog'
+import { NotepadKey } from '@/lib/notepad'
+import { SfProvider } from '@/lib/sf'
 
 function Shell() {
-  const { S } = useAppState()
+  const { S, update } = useAppState()
+  const { views } = useViews()
   const [ver, setVer] = useState('')
   const [app, setApp] = useState<boolean | null>(null)
+  const [edit, setEdit] = useState(false)
+  const [add, setAdd] = useState<{ stackOn?: string } | null>(null)
+  const [vd, setVd] = useState<{ v: View | null } | null>(null)
   useEffect(() => {
     call<string>('version').then(setVer)
     isApp().then(setApp)
   }, [])
+  const view = views.find((v) => v.id === S?.rpg) ?? views[0]
+  const page = view.id
+  const setPage = (p: string) => update((s) => ({ ...s, rpg: p }))
+
+  // Strg+←/→ blättert durch die Ansichten (wie im alten Dashboard), F11 = Vollbild, Esc beendet das Bearbeiten
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if (e.key === 'F11') return e.preventDefault(), toggleFull()
+      const t = e.target as HTMLElement
+      if (e.key === 'Escape' && edit && !t.closest('[role=dialog]')) return setEdit(false)
+      if (!e.ctrlKey || e.altKey || e.shiftKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
+      if (t.closest('input,textarea,select,[contenteditable=true],[role=dialog]')) return
+      e.preventDefault()
+      const i = views.findIndex((p) => p.id === page)
+      setPage(views[(i + (e.key === 'ArrowRight' ? 1 : views.length - 1)) % views.length].id)
+    }
+    addEventListener('keydown', k)
+    return () => removeEventListener('keydown', k)
+  })
 
   return (
     <div className="relative z-10 flex h-screen gap-5 p-5">
-      <Rail />
-      <div className="flex min-w-0 flex-1 flex-col gap-4">
-        <Hero version={(app === false ? 'Vorschau · ' : '') + ver} />
+      <Rail views={views} page={page} setPage={setPage} edit={edit} setEdit={setEdit} onView={(v) => setVd({ v })} />
+      <div className="relative flex min-w-0 flex-1 flex-col gap-4">
         {!S ? (
           <div className="grid h-[60%] place-items-center text-sm text-[var(--ink-2)]">Wird geladen…</div>
         ) : (
-          <main className="grid h-[60%] min-h-[420px] shrink-0 grid-cols-12 grid-rows-[minmax(0,1fr)_minmax(0,1.15fr)] gap-4">
-            <div className="col-span-3 min-h-0 [&>section]:h-full">
-              <ServerCard />
-            </div>
-            <div className="col-span-3 min-h-0 [&>section]:h-full">
-              <WeatherCard />
-            </div>
-            <div className="col-span-3 min-h-0 [&>section]:h-full">
-              <DueCard />
-            </div>
-            <div className="col-span-3 row-span-2 min-h-0 [&>section]:h-full">
-              <DayGauge />
-            </div>
-            <div className="col-span-5 min-h-0 [&>section]:h-full">
-              <TasksCard />
-            </div>
-            <div className="col-span-4 min-h-0 [&>section]:h-full">
-              <LatencyCard />
-            </div>
-          </main>
+          <ViewGrid view={view} edit={edit} ver={(app === false ? 'Vorschau · ' : '') + ver} onAdd={(stackOn) => setAdd({ stackOn })} />
+        )}
+        {edit && (
+          <div className="absolute bottom-3 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full bg-[rgb(24_21_18/.94)] py-1.5 pr-1.5 pl-4 text-sm text-[var(--ink-2)] shadow-2xl ring-1 ring-white/10">
+            Kopf ziehen = verschieben · Ecke ziehen = Größe
+            <button onClick={() => setAdd({})} className="rounded-full bg-white/10 px-3 py-1.5 text-[var(--ink)] hover:bg-white/20">
+              Kachel hinzufügen
+            </button>
+            <button onClick={() => setEdit(false)} className="rounded-full bg-[var(--glut)] px-3 py-1.5 font-medium text-[#1a0d03]">
+              Fertig
+            </button>
+          </div>
         )}
       </div>
+      <AddTileDialog view={view} stackOn={add?.stackOn} open={!!add} onClose={() => setAdd(null)} />
+      <ViewDialog view={vd?.v ?? null} open={!!vd} onClose={() => setVd(null)} onPick={setPage} />
     </div>
   )
 }
@@ -67,11 +85,24 @@ export default function App() {
       <ServersProvider>
         <WeatherProvider>
           <UpdateProvider>
-            <Background />
-            <Shell />
-            <UpdateDialog />
-            <WhatsNew />
-            <LockKeys />
+            <TaskUiProvider>
+              <NotesProvider>
+                <OutlookProvider>
+                  <LockKeys>
+                  <SfProvider>
+                  <SettingsProvider>
+                    <Background />
+                    <Shell />
+                    <UpdateDialog />
+                    <WhatsNew />
+                    <TaskReminders />
+                    <NotepadKey />
+                  </SettingsProvider>
+                  </SfProvider>
+                  </LockKeys>
+                </OutlookProvider>
+              </NotesProvider>
+            </TaskUiProvider>
             <Toaster
               theme="dark"
               position="bottom-right"

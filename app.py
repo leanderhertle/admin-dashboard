@@ -1,4 +1,4 @@
-﻿import base64
+import base64
 import ctypes
 import json
 import math
@@ -1073,56 +1073,40 @@ rz.onpointerup=rz.onpointercancel=()=>{rz.onpointermove=rz.onpointerup=rz.onpoin
 # Position sperrbar. Die Buttons werden im Dashboard angelegt/bearbeitet und hierher geschickt.
 SF_TITLE = "Salesforce-Leiste"
 SF_HTML = r"""<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Salesforce-Leiste</title><style>
-/* gleicher Glas-Look wie die Popups, Farben wie die Outlook-/Kalender-Kachel */
-:root{--ac:#ffb547;--a2:#ff8a3d;--a3:#ff7ac8;--rad:999px}
-*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden}html{background:color-mix(in srgb,#ffb547 40%,#101226)}body{background:transparent;isolation:isolate}
-body{font:12px/1.2 "Segoe UI",Poppins,sans-serif;color:#fff;user-select:none;-webkit-font-smoothing:antialiased}
+/* Glut-Look wie das React-Dashboard: dunkle Leiste, warmes Orange als Akzent */
+:root{--glut:#ff7a1a;--glut2:#ffc93c;--ink:#f4eee6;--ink2:#a39a8f;--rad:999px}
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden}html{background:#1d1a17}body{background:transparent;isolation:isolate}
+body{font:12px/1.2 Geist,"Segoe UI",sans-serif;color:var(--ink);user-select:none;-webkit-font-smoothing:antialiased}
 .v{--rad:22px}
 #bar{position:absolute;left:0;top:0;width:max-content}
-/* flüssiger Untergrund: farbige Blasen, durch Turbulenz verzerrt */
-.lq{position:fixed;inset:-30px;z-index:-2;filter:url(#lq) blur(12px) saturate(160%);pointer-events:none}
-.lq i{position:absolute;border-radius:50%;opacity:.9;animation:fl 14s ease-in-out infinite alternate}
-.lq i:nth-child(1){width:max(160px,42%);aspect-ratio:1;left:-6%;top:-70%;background:var(--ac)}
-.lq i:nth-child(2){width:max(150px,38%);aspect-ratio:1;right:-4%;top:-40%;background:var(--a2);animation-duration:17s;animation-delay:-5s}
-.lq i:nth-child(3){width:max(130px,30%);aspect-ratio:1;left:38%;top:10%;background:var(--a3);opacity:.55;animation-duration:20s;animation-delay:-9s}
-.v .lq i:nth-child(1){width:200px;left:-60px;top:-40px}.v .lq i:nth-child(2){width:180px;right:-70px;top:35%}.v .lq i:nth-child(3){width:160px;left:-40px;top:auto;bottom:-60px}
-@keyframes fl{to{transform:translate(30px,12px) scale(1.15)}}
-/* Glasscheibe */
+.lq{display:none}
 .gl{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
-background:linear-gradient(140deg,rgba(255,255,255,.26),rgba(255,255,255,.06) 45%,rgba(255,255,255,.12));
-box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -1px 0 rgba(255,255,255,.15),inset 0 0 0 1px rgba(255,255,255,.25)}
-/* weicher Lichtschimmer, der langsam übers Glas treibt (statt hartem Wisch-Streifen) */
-.gl::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 25%,rgba(255,255,255,.08) 40%,rgba(255,255,255,.15) 50%,rgba(255,255,255,.08) 60%,transparent 75%);
-background-size:300% 300%;animation:gw 16s ease-in-out infinite alternate}
-@keyframes gw{from{background-position:100% 0}to{background-position:0 100%}}
-.gl::after{content:"";position:absolute;inset:0;background:radial-gradient(130% 60% at 50% 0%,rgba(255,255,255,.16),rgba(255,255,255,.05) 55%,transparent 80%);animation:br 8s ease-in-out infinite}
-@keyframes br{50%{opacity:.5}}
-@media(prefers-reduced-motion:reduce){.gl::before,.gl::after{animation:none}}
+background:linear-gradient(180deg,rgba(56,50,44,.94),rgba(26,23,20,.96));
+box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 0 0 1px rgba(255,255,255,.07)}
 #in{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:6px 8px 6px 6px}
 .v #in{flex-direction:column;align-items:stretch;padding:8px 7px}
-#gr{display:flex;align-items:center;gap:6px;padding-right:4px;cursor:move;font-weight:600;font-size:11px;letter-spacing:.4px;text-transform:uppercase;white-space:nowrap;text-shadow:0 1px 6px rgba(0,0,0,.35)}
-.v #gr{justify-content:center;padding:0 0 2px}.lk #gr{cursor:default}
-#gr .ic{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:15px;
-background:linear-gradient(150deg,rgba(255,255,255,.45),rgba(255,255,255,.1));box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 4px 12px -5px rgba(0,0,0,.5)}
+#gr{display:flex;align-items:center;gap:7px;padding-right:4px;cursor:move;font-weight:600;font-size:11px;letter-spacing:.4px;text-transform:uppercase;white-space:nowrap;color:var(--ink2)}
+.v #gr{justify-content:center;padding:0 0 2px}.lk #gr{cursor:default}.v #gr span:last-child{display:none}
+#gr .ic{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:700;letter-spacing:0;color:#1a0f05;
+background:linear-gradient(150deg,var(--glut2),var(--glut));box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 4px 12px -5px rgba(255,122,26,.6)}
 #bs{display:contents}#xw{display:flex;align-items:center;gap:5px}.v #xw{flex-direction:column}#ex{display:none}.xo #ex{display:contents}#fo{cursor:default}.pin #fo{opacity:.6}.dgw,.dgw *{cursor:grabbing!important}
-button{font:inherit;font-size:12px;font-weight:600;color:#fff;cursor:pointer;height:28px;padding:0 13px;border-radius:999px;white-space:nowrap;flex:none;
-border:1px solid rgba(255,255,255,.35);background:linear-gradient(rgba(255,255,255,.28),rgba(255,255,255,.08));
-box-shadow:inset 0 1px 0 rgba(255,255,255,.5);text-shadow:0 1px 4px rgba(0,0,0,.3);transition:transform .15s,background .15s}
-button:hover{transform:translateY(-1px);background:linear-gradient(rgba(255,255,255,.42),rgba(255,255,255,.14))}
-button:active{transform:translateY(0)}
-button.c.err{border-color:#ff5d7a;background:linear-gradient(rgba(255,93,122,.55),rgba(255,93,122,.25))}
-button.c.empty{opacity:.65;font-style:italic;font-weight:500}
-.ic2{width:28px;padding:0;font-size:13px;background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.22)}.v .ic2{align-self:center}
-.sep{width:1px;height:18px;background:rgba(255,255,255,.35);flex:none;margin:0 2px}.v .sep{width:auto;height:1px;margin:2px 4px}
-button.dg{position:relative;z-index:3;transition:none;cursor:grabbing;background:linear-gradient(rgba(255,255,255,.55),rgba(255,255,255,.22));box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 8px 18px -6px rgba(0,0,0,.55)}
-.dz{position:absolute;z-index:4;border-radius:4px;pointer-events:none;opacity:0;background:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.3),0 0 12px #fff;transition:left .12s,top .12s,opacity .15s}
-.dz.on{opacity:1;animation:dzp 1s ease-in-out infinite}@keyframes dzp{50%{box-shadow:0 0 0 4px rgba(255,255,255,.2),0 0 18px #fff}}
-.hint{opacity:.85;font-size:11px;padding:0 4px;white-space:nowrap;text-shadow:0 1px 4px rgba(0,0,0,.3)}
-</style></head><body>
+button{font:inherit;font-size:12px;font-weight:500;color:var(--ink);cursor:pointer;height:28px;padding:0 13px;border-radius:999px;white-space:nowrap;flex:none;
+border:0;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);transition:background .15s,color .15s}
+button:hover{background:rgba(255,122,26,.18);color:#fff}
+button:active{background:rgba(255,122,26,.28)}
+button.c.err{background:rgba(255,93,122,.25);box-shadow:inset 0 0 0 1px rgba(255,93,122,.6)}
+button.c.empty{opacity:.65;font-style:italic}
+.ic2{width:28px;padding:0;font-size:13px;color:var(--ink2)}.v .ic2{align-self:center}
+#wb svg g{stroke:var(--glut2)}
+.sep{width:1px;height:18px;background:rgba(255,255,255,.12);flex:none;margin:0 2px}.v .sep{width:auto;height:1px;margin:2px 4px}
+button.dg{position:relative;z-index:3;transition:none;cursor:grabbing;background:rgba(255,122,26,.3);box-shadow:inset 0 0 0 1px rgba(255,122,26,.6),0 8px 18px -6px rgba(0,0,0,.6)}
+.dz{position:absolute;z-index:4;border-radius:4px;pointer-events:none;opacity:0;background:var(--glut);box-shadow:0 0 10px var(--glut);transition:left .12s,top .12s,opacity .15s}
+.dz.on{opacity:1}
+.hint{color:var(--ink2);font-size:11px;padding:0 4px;white-space:nowrap}</style></head><body>
 <svg width="0" height="0" style="position:absolute"><filter id="lq"><feTurbulence type="fractalNoise" baseFrequency="0.011 0.018" numOctaves="2" seed="4"/>
 <feDisplacementMap in="SourceGraphic" scale="45"/></filter></svg>
 <div class="lq"><i></i><i></i><i></i></div><div class="gl"></div><div id="bar"><div id="in">
-<div id="gr" title="Ziehen = verschieben"><span class="ic">☁</span><span>Salesforce</span></div>
+<div id="gr" title="Ziehen = verschieben"><span class="ic">SF</span><span>Salesforce</span></div>
 <span id="bs"></span><button class="ic2" id="sn" title="Bildschirmausschnitt (Snipping Tool) · Rechtsklick = Snipping Tool öffnen">✂</button>
 <button class="ic2" id="wb" title="Netz-Browser (läuft über das Netz aus den Dashboard-Einstellungen)"><svg viewBox="0 0 24 24" width="14" height="14" style="display:block;margin:auto;filter:drop-shadow(0 1px 3px rgba(0,0,0,.3))"><g fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></g></svg></button>
 <span id="xw"><button class="ic2" id="fo" tabindex="-1"></button><span id="ex"><i class="sep"></i><button class="ic2" id="ad" title="Button hinzufügen (öffnet im Dashboard)">+</button>

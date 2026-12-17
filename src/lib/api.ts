@@ -67,6 +67,29 @@ function mock(name: string, args: unknown[]): unknown {
         { name: 'Brother Lager', offline: true, toner: false, note: '' },
         { name: 'Kyocera EG', offline: false, toner: false, note: 'Papier fast leer' },
       ] }
+    case 'certs': {
+      const now = Date.now() / 1e3
+      return { ok: true, items: [
+        { n: 'Exchange', v: 'mail.example.com', t: 'cert', exp: now + 12 * 86400, cn: 'mail.example.com', iss: 'R11' },
+        { n: 'VPN', v: 'vpn.example.com:4443', t: 'cert', exp: now + 90 * 86400 },
+        { n: 'example.com', v: 'example.com', t: 'dom', exp: now + 200 * 86400 },
+      ] }
+    }
+    case 'backup_status':
+      return { ok: true, items: [
+        { h: 'veeam01', job: 'Fileserver täglich', res: 'Success', t: new Date(Date.now() - 6 * 36e5).toISOString() },
+        { h: 'veeam01', job: 'SQL stündlich', res: 'Warning', t: new Date(Date.now() - 36e5).toISOString(), msg: 'Job finished with Warning. Job details: Snapshot dauerte länger als erwartet.' },
+      ] }
+    case 'ad_status':
+      return { ok: true, locked: [], exp: [{ u: 'tkrause', n: 'Tom Krause', t: new Date(Date.now() + 30 * 36e5).toISOString() }] }
+    case 'net_check':
+      return { up: true, ms: 4, ip: '10.0.0.5' }
+    case 'news':
+      return { ok: true, errors: [], items: [
+        { t: 'Kritische Lücke in Veeam Backup & Replication', l: 'https://example.com/1', s: 'heise', d: new Date().toISOString() },
+        { t: '[hoch] Mehrere Schwachstellen in Firefox', l: 'https://example.com/2', s: 'BSI', d: new Date(Date.now() - 864e5).toISOString() },
+        { t: 'Neue Phishing-Welle gegen Microsoft-365-Konten', l: 'https://example.com/3', s: 'BleepingComputer', d: new Date(Date.now() - 2 * 864e5).toISOString() },
+      ] }
     case 'diskstats':
       return { ok: true, items: [
         { name: 'C:', path: 'C:\\', remote: false, ok: true, total: 512e9, used: 301e9, free: 211e9, pct: 58.8 },

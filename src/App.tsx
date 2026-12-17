@@ -13,6 +13,7 @@ import { CalendarCard } from '@/components/dash/CalendarCard'
 import { PhonesCard } from '@/components/dash/PhonesCard'
 import { PrintersCard } from '@/components/dash/PrintersCard'
 import { DrivesCard } from '@/components/dash/DrivesCard'
+import { AdCard, BackupCard, CertsCard, NetCard, NewsCard, PasswordCard, SnippetsCard } from '@/components/dash/ItCards'
 import { call, isApp } from '@/lib/api'
 import { ServersProvider } from '@/lib/servers'
 import { StateProvider, useAppState } from '@/lib/state'
@@ -39,15 +40,19 @@ function Page({ page }: { page: string }) {
     )
   if (page === 'it')
     return (
-      <main className="grid min-h-0 flex-1 grid-cols-12 grid-rows-2 gap-4">
-        <div className="col-span-4 min-h-0 [&>section]:h-full">
+      <main className="grid min-h-0 flex-1 grid-cols-12 grid-rows-3 gap-4">
+        <div className="col-span-3 min-h-0 [&>section]:h-full">
           <ServerCard />
         </div>
-        <PrintersCard className="col-span-4" />
-        <DrivesCard className="col-span-4" />
-        <div className="col-span-12 min-h-0 [&>section]:h-full">
-          <LatencyCard />
-        </div>
+        <CertsCard className="col-span-3" />
+        <BackupCard className="col-span-3" />
+        <NewsCard className="col-span-3 row-span-3" />
+        <PrintersCard className="col-span-3" />
+        <DrivesCard className="col-span-3" />
+        <AdCard className="col-span-3" />
+        <NetCard className="col-span-3" />
+        <PasswordCard className="col-span-3" />
+        <SnippetsCard className="col-span-3" />
       </main>
     )
   if (page === 'tel')

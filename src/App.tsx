@@ -17,6 +17,9 @@ import { WhatsNew } from '@/components/dash/WhatsNew'
 import { Toaster } from 'sonner'
 import { LockKeys } from '@/lib/lock'
 import { WeatherProvider } from '@/lib/weather'
+import { TaskUiProvider } from '@/components/dash/TaskDialog'
+import { NotesProvider } from '@/lib/notes'
+import { TaskReminders } from '@/lib/reminders'
 
 function Shell() {
   const { S } = useAppState()
@@ -67,11 +70,16 @@ export default function App() {
       <ServersProvider>
         <WeatherProvider>
           <UpdateProvider>
+           <TaskUiProvider>
+            <NotesProvider>
             <Background />
             <Shell />
             <UpdateDialog />
             <WhatsNew />
             <LockKeys />
+            <TaskReminders />
+            </NotesProvider>
+           </TaskUiProvider>
             <Toaster
               theme="dark"
               position="bottom-right"

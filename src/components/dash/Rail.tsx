@@ -1,5 +1,5 @@
 import { forwardRef, type ComponentProps } from 'react'
-import { ArrowDownToLine, Home, SlidersHorizontal, Inbox, Phone, Server, Settings, Sparkles, type LucideIcon } from 'lucide-react'
+import { ArrowDownToLine, Cloud, Coffee, Eye, Home, Lock, Plus, Rocket, SlidersHorizontal, Inbox, Phone, Server, Settings, Sparkles, type LucideIcon } from 'lucide-react'
 import { BG_MODES, useBgMode } from '@/components/bg/Background'
 import {
   DropdownMenu,
@@ -15,6 +15,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useAppState } from '@/lib/state'
 import { useUpdate } from '@/lib/update'
 import { useSettings } from './SettingsDialog'
+import { useGuard } from '@/lib/lock'
+import { useSf, type Btn } from '@/lib/sf'
 import { cn } from '@/lib/utils'
 
 // Linke Leiste: Seiten. Vorläufig feste Seiten; der freie Raster-Editor (Ansichten) ersetzt sie später.
@@ -44,6 +46,44 @@ function RailBtn({ icon: Icon, label, on, onClick }: { icon: LucideIcon; label: 
     </Tooltip>
   )
 }
+/** Schnellzugriff (früher untere Leiste): Salesforce-Leiste, eigene Buttons, Pause, Sperren, Augenschutz */
+function Quick() {
+  const { S } = useAppState()
+  const sf = useSf()
+  const g = useGuard()
+  const eyeOn = !!(S?.eye as { on?: number } | undefined)?.on
+  const cl = (S?.cl as Btn[] | undefined) ?? []
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button aria-label="Schnellstart" className="gloss grid size-11 place-items-center rounded-full text-[var(--ink-2)] hover:text-[var(--ink)]">
+            <Rocket className="size-[18px]" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent side="right" align="end" className="w-64">
+          <DropdownMenuLabel>Schnellstart</DropdownMenuLabel>
+          {cl.map((b) => (
+            <DropdownMenuItem key={b.id} onSelect={() => sf.run(b)} onContextMenu={(e) => { e.preventDefault(); sf.editBtn(b.id, 'cl') }}>
+              {b.n}
+              <span className="ml-auto text-xs text-muted-foreground" onClick={(e) => { e.stopPropagation(); e.preventDefault(); sf.editBtn(b.id, 'cl') }}>bearbeiten</span>
+            </DropdownMenuItem>
+          ))}
+          {!cl.length && <div className="px-2 py-1.5 text-xs text-muted-foreground">Noch keine eigenen Buttons.</div>}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => sf.editBtn(null, 'cl')}>
+            <Plus /> Eigenen Button hinzufügen
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <RailBtn icon={Cloud} label={'Salesforce-Leiste öffnen/schließen' + ((S?.sfhk as string) ? ` (${S!.sfhk})` : '')} on={sf.on} onClick={sf.toggle} />
+      <RailBtn icon={Eye} label={eyeOn ? 'Augenschutz an – Klick = aus' : 'Augenschutz aus – Klick = an'} on={eyeOn} onClick={() => void g.eyeSet(!eyeOn)} />
+      <RailBtn icon={Coffee} label="Pause (Strg+Shift+P)" onClick={() => g.start('pause')} />
+      <RailBtn icon={Lock} label={'Bildschirm sperren (' + (((S?.hk as string | undefined) ?? 'Strg+Shift+L') || 'kein Kürzel') + ')'} onClick={() => g.start('lock')} />
+    </>
+  )
+}
+
 const GearBtn = forwardRef<HTMLButtonElement, ComponentProps<'button'>>((p, ref) => (
   <button ref={ref} aria-label="Einstellungen" className="gloss grid size-11 place-items-center rounded-full text-[var(--ink-2)] hover:text-[var(--ink)]" {...p}>
     <Settings className="size-[18px]" strokeWidth={2} />
@@ -56,6 +96,7 @@ function SettingsMenu() {
   const mode = useBgMode()
   const upd = useUpdate()
   const settings = useSettings()
+  const sf = useSf()
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -64,6 +105,9 @@ function SettingsMenu() {
       <DropdownMenuContent side="right" align="end" className="w-72">
         <DropdownMenuItem onSelect={() => settings.open()}>
           <SlidersHorizontal /> Einstellungen…
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => sf.hotkey()}>
+          <Cloud /> Kürzel für die Salesforce-Leiste…
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuLabel>Hintergrund</DropdownMenuLabel>
@@ -95,7 +139,8 @@ export function Rail({ page, setPage }: { page: string; setPage: (p: string) => 
       {PAGES.map((it) => (
         <RailBtn key={it.id} icon={it.icon} label={it.label} on={page === it.id} onClick={() => setPage(it.id)} />
       ))}
-      <div className="mt-auto">
+      <div className="mt-auto flex flex-col items-center gap-3">
+        <Quick />
         <SettingsMenu />
       </div>
     </nav>

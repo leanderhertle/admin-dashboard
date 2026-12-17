@@ -7,11 +7,12 @@ import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
 import { Switch } from '@/components/ui/switch'
 import { call, isApp } from '@/lib/api'
-import { hsh } from '@/lib/lock'
+import { hsh, useGuard } from '@/lib/lock'
+import { NativeSelect } from '@/components/ui/textarea'
 import { useAppState } from '@/lib/state'
 
 // Einstellungen wie im alten Dashboard (cfg()). Gleiche Felder in state.json, damit beide Versionen sie verstehen.
-// Noch nicht hier (kommt mit Etappe 3): Trink-Erinnerung, Augenschutz, Auto-Sperre, untere Leiste, Netz-Browser.
+// Netz-Browser und SF-Leiste haben eigene Einstellungen an der Leiste.
 
 type Br = { a: string; b: string; d: number }
 type Wz = { a: string; b: string }
@@ -36,13 +37,14 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const { S, update } = useAppState()
   const [open, setOpen] = useState(false)
   const [as, setAs] = useState<boolean | null>(null)
-  const [v, setV] = useState({ la: '12:00', lb: '12:30', wa: '07:30', wb: '16:30', hk: 'Strg+Shift+L', lauf: '', tre: true, trm: 10, pw: '' })
+  const guard = useGuard()
+  const [v, setV] = useState({ la: '12:00', lb: '12:30', wa: '07:30', wb: '16:30', hk: 'Strg+Shift+L', lauf: '', tre: true, trm: 10, pw: '', d: 0, eye: false, aw: 'aus', aws: 20, awc: 0 })
 
   useEffect(() => {
     if (!open) return
     const br = ((S?.br as Br | undefined) ?? { a: '12:00', b: '12:30', d: 0 }) as Br
     const wz = ((S?.wz as Wz | undefined) ?? { a: '07:30', b: '16:30' }) as Wz
-    setV({ la: br.a, lb: br.b, wa: wz.a, wb: wz.b, hk: (S?.hk as string | undefined) ?? 'Strg+Shift+L', lauf: (S?.lauf as string) ?? '', tre: S?.tre !== 0, trm: (S?.trm as number | undefined) ?? 10, pw: '' })
+    setV({ la: br.a, lb: br.b, wa: wz.a, wb: wz.b, hk: (S?.hk as string | undefined) ?? 'Strg+Shift+L', lauf: (S?.lauf as string) ?? '', tre: S?.tre !== 0, trm: (S?.trm as number | undefined) ?? 10, pw: '', d: +(br.d ?? 0) || 0, eye: !!(S?.eye as { on?: number } | undefined)?.on, aw: (S?.aw as string) || 'aus', aws: (S?.aws as number) || 20, awc: (S?.awc as number) || 0 })
     setAs(null)
     void (async () => {
       if (!(await isApp())) return
@@ -58,7 +60,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     const hkOld = (S?.hk as string | undefined) ?? 'Strg+Shift+L'
     update((s) => ({
       ...s,
-      br: { ...((s.br as Br | undefined) ?? { d: 0 }), a: v.la, b: v.lb },
+      br: { ...((s.br as Br | undefined) ?? {}), a: v.la, b: v.lb, d: Math.max(0, Math.round(v.d) || 0) },
+      aw: v.aw,
+      aws: Math.max(5, Math.round(v.aws) || 20),
+      awc: Math.max(0, Math.round(v.awc) || 0),
       wz: { a: v.wa, b: v.wb },
       hk: v.hk.trim(),
       lauf: v.lauf,
@@ -70,8 +75,15 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       const r = await call<{ ok: boolean; error?: string }>('set_hotkey', v.hk.trim(), 'lock')
       if (r && !r.ok) toast('Tastenkürzel: ' + r.error)
     }
+    let msg = ''
+    const awOld = [(S?.aw as string) || 'aus', (S?.aws as number) || 20, (S?.awc as number) || 0].join('|')
+    if (awOld !== [v.aw, Math.max(5, v.aws || 20), v.awc || 0].join('|')) {
+      if (v.aw !== 'aus' && !(await guard.ensurePw())) { update((s) => ({ ...s, aw: 'aus' })); msg = 'Auto-Sperre aus – dafür braucht es ein Passwort' }
+      else msg = await guard.awSync(true, { aw: v.aw, aws: Math.max(5, v.aws || 20), awc: v.awc || 0 })
+    }
+    if (v.eye !== !!(S?.eye as { on?: number } | undefined)?.on) msg = msg || (await guard.eyeSet(v.eye, true))
     setOpen(false)
-    toast('Gespeichert')
+    toast(msg || 'Gespeichert')
   }
 
   const setAuto = async (on: boolean) => {
@@ -107,6 +119,12 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
                 <Input type="time" className="w-28" value={v.lb} onChange={(e) => setV({ ...v, lb: e.target.value })} />
               </div>
             </Row>
+            <Row label="Trink-Erinnerung" hint="alle … Minuten, 0 = aus">
+              <Input type="number" min={0} className="w-20" value={v.d} onChange={(e) => setV({ ...v, d: +e.target.value })} />
+            </Row>
+            <Row label="Augenschutz" hint="alle 20 Min 1 Min alle Bildschirme schwarz, mind. 3 Min pro Stunde">
+              <Switch checked={v.eye} onCheckedChange={(x) => setV({ ...v, eye: x })} />
+            </Row>
             <Separator />
             <Row label="Terminerinnerung oben rechts">
               <Switch checked={v.tre} onCheckedChange={(x) => setV({ ...v, tre: x })} />
@@ -120,6 +138,21 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
             <Row label="Tastenkürzel zum Sperren" hint="z. B. Strg+Shift+L, leer = aus">
               <Input className="w-40" value={v.hk} onChange={(e) => setV({ ...v, hk: e.target.value })} />
             </Row>
+            <Row label="Automatisch sperren, wenn ich weg bin">
+              <NativeSelect className="w-44" value={v.aw} onChange={(e) => setV({ ...v, aw: e.target.value })}>
+                <option>aus</option>
+                <option>Kamera</option>
+                <option>nur Inaktivität</option>
+              </NativeSelect>
+            </Row>
+            {v.aw !== 'aus' && (
+              <Row label="… sperren nach Sekunden" hint={v.aw === 'Kamera' ? 'ohne Person vor der Kamera' : 'ohne Eingabe'}>
+                <div className="flex items-center gap-2">
+                  <Input type="number" min={5} className="w-20" value={v.aws} onChange={(e) => setV({ ...v, aws: +e.target.value })} />
+                  {v.aw === 'Kamera' && <Input type="number" min={0} title="Kamera-Nr. (0 = Standard)" aria-label="Kamera-Nummer" className="w-16" value={v.awc} onChange={(e) => setV({ ...v, awc: +e.target.value })} />}
+                </div>
+              </Row>
+            )}
             <div className="grid gap-1.5">
               <Label htmlFor="lauf">Laufband-Text im Sperrbildschirm (leer = aus)</Label>
               <Input id="lauf" value={v.lauf} onChange={(e) => setV({ ...v, lauf: e.target.value })} />

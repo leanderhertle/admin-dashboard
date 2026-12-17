@@ -29,6 +29,7 @@ import { TaskReminders } from '@/lib/reminders'
 import { OutlookProvider } from '@/lib/outlook'
 import { SettingsProvider } from '@/components/dash/SettingsDialog'
 import { NotepadKey } from '@/lib/notepad'
+import { SfProvider } from '@/lib/sf'
 
 function Page({ page }: { page: string }) {
   if (page === 'mail')
@@ -133,15 +134,18 @@ export default function App() {
             <TaskUiProvider>
               <NotesProvider>
                 <OutlookProvider>
+                  <LockKeys>
+                  <SfProvider>
                   <SettingsProvider>
                     <Background />
                     <Shell />
                     <UpdateDialog />
                     <WhatsNew />
-                    <LockKeys />
                     <TaskReminders />
                     <NotepadKey />
                   </SettingsProvider>
+                  </SfProvider>
+                  </LockKeys>
                 </OutlookProvider>
               </NotesProvider>
             </TaskUiProvider>

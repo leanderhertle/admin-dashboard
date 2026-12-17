@@ -4,7 +4,8 @@
     "date": "2026-12-17",
     "items": [
       "Sperre und Pause: Uhr bzw. PAUSE erscheinen jetzt in der Welle des Holo-Hintergrunds. Die Schrift leuchtet nur dort in Farbe auf, wo die Welle gerade durchläuft.",
-      "Das Passwortfeld auf der Sperre ist orange und dadurch besser zu sehen."
+      "Das Passwortfeld auf der Sperre ist orange und dadurch besser zu sehen.",
+      "Die Welle im Holo-Hintergrund dreht ihre Richtung langsam einmal rundherum, statt nur hin und her zu schwappen."
     ]
   },
   {

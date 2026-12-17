@@ -50,10 +50,29 @@ function mock(name: string, args: unknown[]): unknown {
           { id: '1', title: 'Lizenz verlängern', pri: 'Hoch', due: '2026-12-18', items: [{ t: 'Angebot holen', d: true }, { t: 'Bestellen', d: false }] },
           { id: '2', title: 'Drucker 2.OG', text: 'Toner und Trommel prüfen' },
           { id: '3', title: 'AD aufräumen', pri: 'Niedrig' },
+          { id: '4', title: 'Backup-Test', arch: true, done: true, doneAt: Date.now() - 864e5, cr: Date.now() - 5 * 864e5 },
+        ],
+        phones: [
+          { id: 'p1', name: 'Anna Berger', abt: 'Buchhaltung', ext: '214', mob: '0151 2345678', mail: 'a.berger@example.com' },
+          { id: 'p2', name: 'Tom Krause', abt: 'Lager', ext: '330', mob: '', mail: 't.krause@example.com' },
+          { id: 'p3', name: 'Empfang', abt: 'Zentrale', ext: '100', mob: '', mail: '' },
         ],
       })
     case 'save_state':
       return null
+    case 'printers':
+      return { ok: true, items: [
+        { name: 'Kyocera 2.OG', offline: false, toner: false, note: '' },
+        { name: 'HP Empfang', offline: false, toner: true, note: '' },
+        { name: 'Brother Lager', offline: true, toner: false, note: '' },
+        { name: 'Kyocera EG', offline: false, toner: false, note: 'Papier fast leer' },
+      ] }
+    case 'diskstats':
+      return { ok: true, items: [
+        { name: 'C:', path: 'C:\\', remote: false, ok: true, total: 512e9, used: 301e9, free: 211e9, pct: 58.8 },
+        { name: 'Fileserver', path: '\\\\fs01\\d$', remote: true, ok: true, total: 4e12, used: 3.5e12, free: 0.5e12, pct: 87.5 },
+        { name: 'Archiv', path: 'P:', remote: true, ok: false, error: 'keine Antwort' },
+      ] }
     case 'upd_get':
       return { repo: 'leanderhertle/admin-dashboard', auto: true, version: 'dev', frozen: false }
     case 'upd_set':

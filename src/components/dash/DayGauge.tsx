@@ -1,15 +1,19 @@
 import { useEffect, useState } from 'react'
 import { Coffee, Moon, Sun, Sunrise } from 'lucide-react'
 import { smooth } from './Tile'
+import { useAppState } from '@/lib/state'
 
-// Arbeitszeit – vorerst fest, kommt später in die Einstellungen
-const START = 7.5 // 07:30
-const END = 16.5 // 16:30
+// Arbeitszeit aus den Einstellungen (S.wz), Standard 07:30–16:30
+const toH = (s: string | undefined, d: number) => (s && /^\d{1,2}:\d{2}$/.test(s) ? +s.split(':')[0] + +s.split(':')[1] / 60 : d)
 
 const fmt = (h: number) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`
 
 /** Wie die „Speed“-Kachel im Vorbild: Tacho mit Strichen, zeigt wie weit der Arbeitstag ist. */
 export function DayGauge() {
+  const { S } = useAppState()
+  const wz = S?.wz as { a?: string; b?: string } | undefined
+  const START = toH(wz?.a, 7.5)
+  const END = Math.max(START + 0.5, toH(wz?.b, 16.5))
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 30_000)

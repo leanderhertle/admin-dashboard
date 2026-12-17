@@ -24,7 +24,8 @@ export function onRemDone(prefix: string, fn: Handler) {
 if (typeof window !== 'undefined')
   window.__remDone = (key, m, a) => {
     const p = key.split('|')[0]
-    handlers.get(p)?.(key, m, a)
+    if (p === 'drinktest') return
+    ;(handlers.get(p) ?? (key.includes('|') ? handlers.get('*') : undefined))?.(key, m, a)
   }
 
 function beep() {

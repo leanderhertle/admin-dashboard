@@ -1,5 +1,5 @@
 import { forwardRef, type ComponentProps } from 'react'
-import { ArrowDownToLine, CalendarDays, Home, Inbox, Server, Settings, Sparkles, type LucideIcon } from 'lucide-react'
+import { ArrowDownToLine, Home, SlidersHorizontal, Inbox, Phone, Server, Settings, Sparkles, type LucideIcon } from 'lucide-react'
 import { BG_MODES, useBgMode } from '@/components/bg/Background'
 import {
   DropdownMenu,
@@ -14,22 +14,24 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useAppState } from '@/lib/state'
 import { useUpdate } from '@/lib/update'
+import { useSettings } from './SettingsDialog'
 import { cn } from '@/lib/utils'
 
-// Linke Leiste. Vorerst nur „Übersicht“ aktiv; die anderen Einträge kommen mit den Ansichten.
-const ITEMS: { icon: LucideIcon; label: string; on?: boolean }[] = [
-  { icon: Home, label: 'Übersicht', on: true },
-  { icon: Server, label: 'IT-Tools (folgt)' },
-  { icon: Inbox, label: 'Mail (folgt)' },
-  { icon: CalendarDays, label: 'Kalender (folgt)' },
+// Linke Leiste: Seiten. Vorläufig feste Seiten; der freie Raster-Editor (Ansichten) ersetzt sie später.
+export const PAGES: { id: string; icon: LucideIcon; label: string }[] = [
+  { id: 'home', icon: Home, label: 'Übersicht' },
+  { id: 'mail', icon: Inbox, label: 'Mail und Kalender' },
+  { id: 'it', icon: Server, label: 'IT-Tools' },
+  { id: 'tel', icon: Phone, label: 'Telefonliste' },
 ]
 
-function RailBtn({ icon: Icon, label, on }: { icon: LucideIcon; label: string; on?: boolean }) {
+function RailBtn({ icon: Icon, label, on, onClick }: { icon: LucideIcon; label: string; on?: boolean; onClick?: () => void }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <button
           aria-label={label}
+          onClick={onClick}
           className={cn(
             'grid size-11 place-items-center rounded-full',
             on ? 'bg-[var(--ink)] text-[#14110e]' : 'gloss text-[var(--ink-2)] hover:text-[var(--ink)]',
@@ -42,7 +44,6 @@ function RailBtn({ icon: Icon, label, on }: { icon: LucideIcon; label: string; o
     </Tooltip>
   )
 }
-
 const GearBtn = forwardRef<HTMLButtonElement, ComponentProps<'button'>>((p, ref) => (
   <button ref={ref} aria-label="Einstellungen" className="gloss grid size-11 place-items-center rounded-full text-[var(--ink-2)] hover:text-[var(--ink)]" {...p}>
     <Settings className="size-[18px]" strokeWidth={2} />
@@ -54,12 +55,17 @@ function SettingsMenu() {
   const { update } = useAppState()
   const mode = useBgMode()
   const upd = useUpdate()
+  const settings = useSettings()
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <GearBtn />
       </DropdownMenuTrigger>
       <DropdownMenuContent side="right" align="end" className="w-72">
+        <DropdownMenuItem onSelect={() => settings.open()}>
+          <SlidersHorizontal /> Einstellungen…
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
         <DropdownMenuLabel>Hintergrund</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={mode} onValueChange={(v) => update((s) => ({ ...s, rbg: v }))}>
           {BG_MODES.map((m) => (
@@ -82,12 +88,12 @@ function SettingsMenu() {
   )
 }
 
-export function Rail() {
+export function Rail({ page, setPage }: { page: string; setPage: (p: string) => void }) {
   return (
     <nav className="flex w-14 shrink-0 flex-col items-center gap-3 pt-1">
       <div className="mb-3 grid size-11 place-items-center rounded-full bg-[var(--glut)] text-lg font-bold text-[#1a0d03]">A</div>
-      {ITEMS.map((it) => (
-        <RailBtn key={it.label} {...it} />
+      {PAGES.map((it) => (
+        <RailBtn key={it.id} icon={it.icon} label={it.label} on={page === it.id} onClick={() => setPage(it.id)} />
       ))}
       <div className="mt-auto">
         <SettingsMenu />

@@ -1,5 +1,7 @@
 import { forwardRef, type ComponentProps } from 'react'
-import { ArrowDownToLine, Cloud, Coffee, Eye, Home, Lock, Plus, Rocket, SlidersHorizontal, Inbox, Phone, Server, Settings, Sparkles, type LucideIcon } from 'lucide-react'
+import { ArrowDownToLine, Check, Cloud, Coffee, Eye, Lock, Maximize, Pencil, Plus, Rocket, SlidersHorizontal, Settings, Sparkles, type LucideIcon } from 'lucide-react'
+import { ICONS } from './Grid'
+import type { View } from '@/lib/views'
 import { BG_MODES, useBgMode } from '@/components/bg/Background'
 import {
   DropdownMenu,
@@ -19,21 +21,22 @@ import { useGuard } from '@/lib/lock'
 import { useSf, type Btn } from '@/lib/sf'
 import { cn } from '@/lib/utils'
 
-// Linke Leiste: Seiten. Vorläufig feste Seiten; der freie Raster-Editor (Ansichten) ersetzt sie später.
-export const PAGES: { id: string; icon: LucideIcon; label: string }[] = [
-  { id: 'home', icon: Home, label: 'Übersicht' },
-  { id: 'mail', icon: Inbox, label: 'Mail und Kalender' },
-  { id: 'it', icon: Server, label: 'IT-Tools' },
-  { id: 'tel', icon: Phone, label: 'Telefonliste' },
-]
+/** Vollbild an/aus: in der App über pywebview, im Browser über die Fullscreen-API */
+export function toggleFull() {
+  const a = (window as unknown as { pywebview?: { api?: { toggle_fullscreen?: () => void } } }).pywebview?.api
+  if (a?.toggle_fullscreen) return void a.toggle_fullscreen()
+  if (document.fullscreenElement) void document.exitFullscreen()
+  else void document.documentElement.requestFullscreen()
+}
 
-function RailBtn({ icon: Icon, label, on, onClick }: { icon: LucideIcon; label: string; on?: boolean; onClick?: () => void }) {
+function RailBtn({ icon: Icon, label, on, onClick, onContextMenu }: { icon: LucideIcon; label: string; on?: boolean; onClick?: () => void; onContextMenu?: (e: React.MouseEvent) => void }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <button
           aria-label={label}
           onClick={onClick}
+          onContextMenu={onContextMenu}
           className={cn(
             'grid size-11 place-items-center rounded-full',
             on ? 'bg-[var(--ink)] text-[#14110e]' : 'gloss text-[var(--ink-2)] hover:text-[var(--ink)]',
@@ -106,6 +109,10 @@ function SettingsMenu() {
         <DropdownMenuItem onSelect={() => settings.open()}>
           <SlidersHorizontal /> Einstellungen…
         </DropdownMenuItem>
+        <DropdownMenuItem onSelect={toggleFull}>
+          <Maximize /> Vollbild an/aus
+          <span className="ml-auto text-xs text-muted-foreground">F11</span>
+        </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => sf.hotkey()}>
           <Cloud /> Kürzel für die Salesforce-Leiste…
         </DropdownMenuItem>
@@ -132,13 +139,30 @@ function SettingsMenu() {
   )
 }
 
-export function Rail({ page, setPage }: { page: string; setPage: (p: string) => void }) {
+export function Rail({
+  views, page, setPage, edit, setEdit, onView,
+}: {
+  views: View[]; page: string; setPage: (p: string) => void; edit: boolean; setEdit: (e: boolean) => void; onView: (v: View | null) => void
+}) {
   return (
     <nav className="flex w-14 shrink-0 flex-col items-center gap-3 pt-1">
-      <div className="mb-3 grid size-11 place-items-center rounded-full bg-[var(--glut)] text-lg font-bold text-[#1a0d03]">A</div>
-      {PAGES.map((it) => (
-        <RailBtn key={it.id} icon={it.icon} label={it.label} on={page === it.id} onClick={() => setPage(it.id)} />
-      ))}
+      <div className="mb-3 grid size-11 shrink-0 place-items-center rounded-full bg-[var(--glut)] text-lg font-bold text-[#1a0d03]">A</div>
+      <div className="flex min-h-0 flex-col items-center gap-3 overflow-y-auto [scrollbar-width:none]">
+        {views.map((v) => (
+          <div key={v.id} className="relative">
+            <RailBtn
+              icon={ICONS[v.icon] ?? ICONS.grid}
+              label={v.name + (edit ? ' · Klick = bearbeiten' : ' · Rechtsklick = bearbeiten')}
+              on={page === v.id}
+              onClick={() => (edit && page === v.id ? onView(v) : setPage(v.id))}
+              onContextMenu={(e) => (e.preventDefault(), onView(v))}
+            />
+            {edit && page === v.id && <Pencil className="pointer-events-none absolute -right-0.5 -bottom-0.5 size-4 rounded-full bg-[var(--glut)] p-0.5 text-[#1a0d03]" />}
+          </div>
+        ))}
+        {edit && <RailBtn icon={Plus} label="Neue Ansicht" onClick={() => onView(null)} />}
+      </div>
+      <RailBtn icon={edit ? Check : Pencil} label={edit ? 'Bearbeiten beenden (Esc)' : 'Ansicht bearbeiten: Kacheln verschieben, Größe ändern, hinzufügen'} on={edit} onClick={() => setEdit(!edit)} />
       <div className="mt-auto flex flex-col items-center gap-3">
         <Quick />
         <SettingsMenu />

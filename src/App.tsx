@@ -1,19 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Background } from '@/components/bg/Background'
-import { DayGauge } from '@/components/dash/DayGauge'
-import { DueCard } from '@/components/dash/DueCard'
-import { Hero } from '@/components/dash/Hero'
-import { LatencyCard } from '@/components/dash/LatencyCard'
-import { PAGES, Rail } from '@/components/dash/Rail'
-import { ServerCard } from '@/components/dash/ServerCard'
-import { TasksCard } from '@/components/dash/TasksCard'
-import { WeatherCard } from '@/components/dash/WeatherCard'
-import { MailCard } from '@/components/dash/MailCard'
-import { CalendarCard } from '@/components/dash/CalendarCard'
-import { PhonesCard } from '@/components/dash/PhonesCard'
-import { PrintersCard } from '@/components/dash/PrintersCard'
-import { DrivesCard } from '@/components/dash/DrivesCard'
-import { AdCard, BackupCard, CertsCard, NetCard, NewsCard, PasswordCard, SnippetsCard } from '@/components/dash/ItCards'
+import { Rail, toggleFull } from '@/components/dash/Rail'
+import { AddTileDialog, ViewDialog, ViewGrid, useViews } from '@/components/dash/Grid'
+import type { View } from '@/lib/views'
 import { call, isApp } from '@/lib/api'
 import { ServersProvider } from '@/lib/servers'
 import { StateProvider, useAppState } from '@/lib/state'
@@ -31,84 +20,33 @@ import { SettingsProvider } from '@/components/dash/SettingsDialog'
 import { NotepadKey } from '@/lib/notepad'
 import { SfProvider } from '@/lib/sf'
 
-function Page({ page }: { page: string }) {
-  if (page === 'mail')
-    return (
-      <main className="grid min-h-0 flex-1 grid-cols-12 gap-4">
-        <MailCard className="col-span-4" />
-        <CalendarCard className="col-span-8" />
-      </main>
-    )
-  if (page === 'it')
-    return (
-      <main className="grid min-h-0 flex-1 grid-cols-12 grid-rows-3 gap-4">
-        <div className="col-span-3 min-h-0 [&>section]:h-full">
-          <ServerCard />
-        </div>
-        <CertsCard className="col-span-3" />
-        <BackupCard className="col-span-3" />
-        <NewsCard className="col-span-3 row-span-3" />
-        <PrintersCard className="col-span-3" />
-        <DrivesCard className="col-span-3" />
-        <AdCard className="col-span-3" />
-        <NetCard className="col-span-3" />
-        <PasswordCard className="col-span-3" />
-        <SnippetsCard className="col-span-3" />
-      </main>
-    )
-  if (page === 'tel')
-    return (
-      <main className="grid min-h-0 flex-1 grid-cols-12 gap-4">
-        <PhonesCard className="col-span-8" />
-        <div className="col-span-4 min-h-0 [&>section]:h-full">
-          <TasksCard />
-        </div>
-      </main>
-    )
-  return (
-    <main className="grid h-[60%] min-h-[420px] shrink-0 grid-cols-12 grid-rows-[minmax(0,1fr)_minmax(0,1.15fr)] gap-4">
-      <div className="col-span-3 min-h-0 [&>section]:h-full">
-        <ServerCard />
-      </div>
-      <div className="col-span-3 min-h-0 [&>section]:h-full">
-        <WeatherCard />
-      </div>
-      <div className="col-span-3 min-h-0 [&>section]:h-full">
-        <DueCard />
-      </div>
-      <div className="col-span-3 row-span-2 min-h-0 [&>section]:h-full">
-        <DayGauge />
-      </div>
-      <div className="col-span-5 min-h-0 [&>section]:h-full">
-        <TasksCard />
-      </div>
-      <div className="col-span-4 min-h-0 [&>section]:h-full">
-        <LatencyCard />
-      </div>
-    </main>
-  )
-}
-
 function Shell() {
   const { S, update } = useAppState()
+  const { views } = useViews()
   const [ver, setVer] = useState('')
   const [app, setApp] = useState<boolean | null>(null)
+  const [edit, setEdit] = useState(false)
+  const [add, setAdd] = useState<{ stackOn?: string } | null>(null)
+  const [vd, setVd] = useState<{ v: View | null } | null>(null)
   useEffect(() => {
     call<string>('version').then(setVer)
     isApp().then(setApp)
   }, [])
-  const page = PAGES.some((p) => p.id === S?.rpg) ? (S!.rpg as string) : 'home'
+  const view = views.find((v) => v.id === S?.rpg) ?? views[0]
+  const page = view.id
   const setPage = (p: string) => update((s) => ({ ...s, rpg: p }))
 
-  // Strg+←/→ blättert durch die Seiten (wie im alten Dashboard)
+  // Strg+←/→ blättert durch die Ansichten (wie im alten Dashboard), F11 = Vollbild, Esc beendet das Bearbeiten
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if (!e.ctrlKey || e.altKey || e.shiftKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
+      if (e.key === 'F11') return e.preventDefault(), toggleFull()
       const t = e.target as HTMLElement
+      if (e.key === 'Escape' && edit && !t.closest('[role=dialog]')) return setEdit(false)
+      if (!e.ctrlKey || e.altKey || e.shiftKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
       if (t.closest('input,textarea,select,[contenteditable=true],[role=dialog]')) return
       e.preventDefault()
-      const i = PAGES.findIndex((p) => p.id === page)
-      setPage(PAGES[(i + (e.key === 'ArrowRight' ? 1 : PAGES.length - 1)) % PAGES.length].id)
+      const i = views.findIndex((p) => p.id === page)
+      setPage(views[(i + (e.key === 'ArrowRight' ? 1 : views.length - 1)) % views.length].id)
     }
     addEventListener('keydown', k)
     return () => removeEventListener('keydown', k)
@@ -116,11 +54,27 @@ function Shell() {
 
   return (
     <div className="relative z-10 flex h-screen gap-5 p-5">
-      <Rail page={page} setPage={setPage} />
-      <div className="flex min-w-0 flex-1 flex-col gap-4">
-        {page === 'home' && <Hero version={(app === false ? 'Vorschau · ' : '') + ver} />}
-        {!S ? <div className="grid h-[60%] place-items-center text-sm text-[var(--ink-2)]">Wird geladen…</div> : <Page page={page} />}
+      <Rail views={views} page={page} setPage={setPage} edit={edit} setEdit={setEdit} onView={(v) => setVd({ v })} />
+      <div className="relative flex min-w-0 flex-1 flex-col gap-4">
+        {!S ? (
+          <div className="grid h-[60%] place-items-center text-sm text-[var(--ink-2)]">Wird geladen…</div>
+        ) : (
+          <ViewGrid view={view} edit={edit} ver={(app === false ? 'Vorschau · ' : '') + ver} onAdd={(stackOn) => setAdd({ stackOn })} />
+        )}
+        {edit && (
+          <div className="absolute bottom-3 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full bg-[rgb(24_21_18/.94)] py-1.5 pr-1.5 pl-4 text-sm text-[var(--ink-2)] shadow-2xl ring-1 ring-white/10">
+            Kopf ziehen = verschieben · Ecke ziehen = Größe
+            <button onClick={() => setAdd({})} className="rounded-full bg-white/10 px-3 py-1.5 text-[var(--ink)] hover:bg-white/20">
+              Kachel hinzufügen
+            </button>
+            <button onClick={() => setEdit(false)} className="rounded-full bg-[var(--glut)] px-3 py-1.5 font-medium text-[#1a0d03]">
+              Fertig
+            </button>
+          </div>
+        )}
       </div>
+      <AddTileDialog view={view} stackOn={add?.stackOn} open={!!add} onClose={() => setAdd(null)} />
+      <ViewDialog view={vd?.v ?? null} open={!!vd} onClose={() => setVd(null)} onPick={setPage} />
     </div>
   )
 }

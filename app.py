@@ -2122,51 +2122,47 @@ class _WbProxy:
 
 
 WB_HTML = r"""<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Netz-Browser</title><style>
-/* gleicher Glas-Look wie der Notizblock */
-:root{--ac:#8b7bff}
-*{box-sizing:border-box;margin:0}html,body{width:100%;height:100%;overflow:hidden;background:#101226}
-body{font:13px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color:#fff;user-select:none}
-.lq{position:fixed;inset:-30px;filter:url(#lq) blur(26px) saturate(160%);pointer-events:none}
-.lq i{position:absolute;border-radius:50%;opacity:.9;animation:fl 12s ease-in-out infinite alternate}
-.lq i:nth-child(1){width:75vmax;height:75vmax;left:-28vmax;top:-34vmax;background:var(--ac)}
-.lq i:nth-child(2){width:62vmax;height:62vmax;right:-30vmax;top:18%;background:#38e1d0;animation-duration:15s;animation-delay:-4s}
-.lq i:nth-child(3){width:58vmax;height:58vmax;left:4%;bottom:-38vmax;background:#ff7ac8;animation-duration:18s;animation-delay:-8s;opacity:.7}
-@keyframes fl{to{transform:translate(8%,6%) scale(1.15)}}
-.g{position:fixed;inset:0;pointer-events:none;overflow:hidden;background:linear-gradient(140deg,rgba(255,255,255,.26),rgba(255,255,255,.06) 45%,rgba(255,255,255,.12));
-box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -1px 0 rgba(255,255,255,.15),inset 0 0 0 1px rgba(255,255,255,.22),inset 0 0 40px rgba(255,255,255,.08)}
-.g::after{content:"";position:absolute;inset:0;background:radial-gradient(130% 55% at 50% 0%,rgba(255,255,255,.16),rgba(255,255,255,.05) 55%,transparent 80%)}
+/* Glut-Look wie das React-Dashboard und die SF-Leiste: dunkles Fenster, Orange als Akzent */
+:root{--glut:#ff7a1a;--glut2:#ffc93c;--ink:#f4eee6;--ink2:#a39a8f;--ink3:#6f675e}
+*{box-sizing:border-box;margin:0}html,body{width:100%;height:100%;overflow:hidden;background:#171411}
+body{font:13px/1.45 Geist,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color:var(--ink);user-select:none;
+background:linear-gradient(180deg,#26211c,#171411 140px);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),inset 0 0 0 1px rgba(255,255,255,.07)}
+.lq,.g{display:none}
 .pad{position:absolute;inset:0;display:flex;flex-direction:column}
 header{display:flex;align-items:center;gap:6px;padding:10px 10px 4px 12px;flex:none}
 .dr{flex:1;min-width:0;display:flex;align-items:center;gap:9px;cursor:move}
 .tile{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;flex:none;
-background:linear-gradient(150deg,rgba(255,255,255,.45),rgba(255,255,255,.1));box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 4px 12px -5px rgba(0,0,0,.5)}
-.tile svg{width:16px;height:16px}
-.hd{font-size:11px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;text-shadow:0 1px 6px rgba(0,0,0,.35);white-space:nowrap}
-.net{display:flex;align-items:center;gap:6px;min-width:0;font-size:11px;padding:2px 9px 2px 7px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(16,18,40,.3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.net i{width:8px;height:8px;border-radius:50%;flex:none;background:#ff5d7a;box-shadow:0 0 6px #ff5d7a}.net.ok i{background:#38e1d0;box-shadow:0 0 6px #38e1d0}
+background:linear-gradient(150deg,var(--glut2),var(--glut));box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 4px 12px -5px rgba(255,122,26,.6)}
+.tile svg{width:16px;height:16px;color:#1a0d03}
+.hd{font-size:11px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--ink2);white-space:nowrap}
+.net{display:flex;align-items:center;gap:6px;min-width:0;font-size:11.5px;color:var(--ink2);padding:3px 10px 3px 8px;border-radius:999px;
+background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.net i{width:7px;height:7px;border-radius:50%;flex:none;background:#ff5d5d;box-shadow:0 0 0 3px rgba(255,93,93,.18)}
+.net.ok{color:var(--ink)}.net.ok i{background:#3ddc84;box-shadow:0 0 0 3px rgba(61,220,132,.18)}
 .net span{overflow:hidden;text-overflow:ellipsis}
-.b{width:28px;height:28px;padding:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;flex:none;color:#fff;
-border:1px solid rgba(255,255,255,.3);background:linear-gradient(rgba(255,255,255,.24),rgba(255,255,255,.06));box-shadow:inset 0 1px 0 rgba(255,255,255,.5);transition:transform .15s,background .15s}
-.b:hover:not(:disabled){transform:translateY(-1px);background:linear-gradient(rgba(255,255,255,.4),rgba(255,255,255,.14))}.b svg{width:13px;height:13px}
+.b{width:30px;height:30px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;flex:none;color:var(--ink2);
+background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);transition:background .15s,color .15s}
+.b svg{width:13px;height:13px}.b svg path,.b svg circle{stroke:currentColor}
+.b:hover:not(:disabled){background:rgba(255,122,26,.18);color:var(--ink)}
 .b:disabled{opacity:.35;cursor:default}
-#pin.on{background:linear-gradient(rgba(139,123,255,.85),rgba(139,123,255,.45));border-color:rgba(255,255,255,.55)}
-#cl:hover{background:linear-gradient(rgba(255,93,122,.75),rgba(255,93,122,.45));border-color:rgba(255,255,255,.45)}
-nav{display:flex;align-items:center;gap:5px;padding:4px 12px 6px;flex:none}
-#u{flex:1;min-width:0;height:30px;padding:0 13px;border-radius:999px;outline:none;color:#fff;font:13px "Segoe UI Variable Text","Segoe UI",sans-serif;user-select:text;
-border:1px solid rgba(255,255,255,.28);background:rgba(16,18,40,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 8px 24px -12px rgba(0,0,0,.45);transition:border-color .2s,background .2s}
-#u:focus{border-color:rgba(255,255,255,.6);background:rgba(16,18,40,.5)}#u::placeholder{color:rgba(255,255,255,.55)}
+#pin.on{background:var(--glut);color:#1a0d03;box-shadow:none}
+#cl:hover{background:rgba(255,93,93,.35);color:#fff}
+nav{display:flex;align-items:center;gap:6px;padding:6px 12px 10px;flex:none}
+#u{flex:1;min-width:0;height:34px;padding:0 15px;border:0;border-radius:999px;outline:none;color:var(--ink);font:13px Geist,"Segoe UI Variable Text","Segoe UI",sans-serif;user-select:text;
+background:rgba(0,0,0,.32);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);transition:box-shadow .2s,background .2s}
+#u:focus{background:rgba(0,0,0,.45);box-shadow:inset 0 0 0 1.5px var(--glut),0 0 0 4px rgba(255,122,26,.15)}#u::placeholder{color:var(--ink3)}
 /* Platz für die Webseite: dort liegt das eigene WebView2 (natives Fenster) genau darüber */
-#vw{position:relative;flex:1;min-height:0;margin:0 10px 14px;border-radius:6px;background:rgba(16,18,40,.45);border:1px solid rgba(255,255,255,.2)}
-#ld{position:absolute;left:12px;right:12px;top:-4px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#38e1d0,transparent);background-size:50% 100%;background-repeat:no-repeat;opacity:0;transition:opacity .2s}
+#vw{position:relative;flex:1;min-height:0;margin:0 10px 12px;border-radius:12px;background:#0f0d0b;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+#ld{position:absolute;left:14px;right:14px;top:-5px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--glut),var(--glut2),transparent);background-size:50% 100%;background-repeat:no-repeat;opacity:0;transition:opacity .2s}
 body.busy #ld{opacity:1;animation:ld 1.1s linear infinite}@keyframes ld{from{background-position:-60% 0}to{background-position:160% 0}}
 #lk{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px}
-body.blk #lk{display:flex}#lk b{font-size:15px}#lk p{opacity:.8;max-width:340px}
-#lk .tile{width:54px;height:54px}#lk .tile svg{width:26px;height:26px}
-.rz{position:absolute;right:2px;bottom:2px;width:12px;height:12px;cursor:nwse-resize;opacity:.55;background:linear-gradient(135deg,transparent 50%,#fff 50% 58%,transparent 58% 72%,#fff 72% 80%,transparent 80%)}.rz:hover{opacity:1}
+body.blk #lk{display:flex}#lk b{font-size:15px;font-weight:600}#lk p{color:var(--ink2);max-width:360px}
+#lk .tile{width:56px;height:56px;margin-bottom:4px}#lk .tile svg{width:26px;height:26px}
+.rz{position:absolute;right:3px;bottom:3px;width:12px;height:12px;cursor:nwse-resize;opacity:.5;background:radial-gradient(circle,var(--ink2) 1.2px,transparent 1.4px) 0 0/4px 4px}.rz:hover{opacity:1}
 </style></head><body class="blk">
 <svg width="0" height="0" style="position:absolute"><filter id="lq"><feTurbulence type="fractalNoise" baseFrequency="0.011 0.018" numOctaves="2" seed="4">
 <animate attributeName="baseFrequency" dur="16s" values="0.011 0.018;0.018 0.011;0.011 0.018" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" scale="55"/></filter>
-<symbol id="glb" viewBox="0 0 24 24"><g fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></g></symbol>
+<symbol id="glb" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></g></symbol>
 <symbol id="pn" viewBox="0 0 24 24"><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3zM12 14v7" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol></svg>
 <div class="lq"><i></i><i></i><i></i></div><div class="g"></div>
 <div class="pad"><header><div class="dr" id="dr" title="Ziehen = verschieben"><span class="tile"><svg><use href="#glb"/></svg></span><span class="hd">Browser</span>
@@ -4065,7 +4061,7 @@ class Api:
                 return
             st = self._wb_state()
             w = webview.create_window(WB_TITLE, html=WB_HTML, js_api=self, frameless=True, easy_drag=False, on_top=bool(st.get("top", 1)),
-                                      width=900, height=640, min_size=(300, 220), background_color="#171a2c", hidden=True)
+                                      width=900, height=640, min_size=(300, 220), background_color="#171411", hidden=True)
             self._wb, self._wbv, self._wbr = w, None, None
             threading.Thread(target=_set_icon, args=(WB_TITLE,), daemon=True).start()
 

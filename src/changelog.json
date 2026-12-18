@@ -1,5 +1,13 @@
 [
   {
+    "version": "6.2.2",
+    "date": "2026-12-18",
+    "items": [
+      "Netz-Browser in der Salesforce-Leiste: Unter Zahnrad → Einstellungen wählst du jetzt, über welches Netz (z. B. WLAN) er läuft. Vorher blieb er gesperrt.",
+      "Der Netz-Browser hat den Glut-Look wie Dashboard und Salesforce-Leiste."
+    ]
+  },
+  {
     "version": "6.2.1",
     "date": "2026-12-17",
     "items": [

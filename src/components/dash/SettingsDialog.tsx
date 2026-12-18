@@ -37,6 +37,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const { S, update } = useAppState()
   const [open, setOpen] = useState(false)
   const [as, setAs] = useState<boolean | null>(null)
+  // Netz-Browser (Globus in der SF-Leiste): läuft über ein eigenes Netz, Liste kommt von app.py (wb_nets)
+  const [wb, setWb] = useState<{ opts: string[]; cur: string } | null>(null)
+  const [wbn, setWbn] = useState('')
   const guard = useGuard()
   const [v, setV] = useState({ la: '12:00', lb: '12:30', wa: '07:30', wb: '16:30', hk: 'Strg+Shift+L', lauf: '', tre: true, trm: 10, pw: '', d: 0, eye: false, aw: 'aus', aws: 20, awc: 0 })
 
@@ -46,8 +49,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     const wz = ((S?.wz as Wz | undefined) ?? { a: '07:30', b: '16:30' }) as Wz
     setV({ la: br.a, lb: br.b, wa: wz.a, wb: wz.b, hk: (S?.hk as string | undefined) ?? 'Strg+Shift+L', lauf: (S?.lauf as string) ?? '', tre: S?.tre !== 0, trm: (S?.trm as number | undefined) ?? 10, pw: '', d: +(br.d ?? 0) || 0, eye: !!(S?.eye as { on?: number } | undefined)?.on, aw: (S?.aw as string) || 'aus', aws: (S?.aws as number) || 20, awc: (S?.awc as number) || 0 })
     setAs(null)
+    setWb(null)
     void (async () => {
       if (!(await isApp())) return
+      call<{ opts: string[]; cur: string }>('wb_nets').then((r) => { if (r?.opts) { setWb(r); setWbn(r.cur) } }).catch(() => {})
       const r = await call<{ ok: boolean; on?: boolean }>('autostart')
       if (r?.ok) setAs(!!r.on)
     })()
@@ -76,6 +81,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       if (r && !r.ok) toast('Tastenkürzel: ' + r.error)
     }
     let msg = ''
+    if (wb && wbn !== wb.cur && !(await call<boolean>('wb_set_net', wbn))) msg = 'Netz für den Browser nicht gespeichert – bitte noch einmal wählen'
     const awOld = [(S?.aw as string) || 'aus', (S?.aws as number) || 20, (S?.awc as number) || 0].join('|')
     if (awOld !== [v.aw, Math.max(5, v.aws || 20), v.awc || 0].join('|')) {
       if (v.aw !== 'aus' && !(await guard.ensurePw())) { update((s) => ({ ...s, aw: 'aus' })); msg = 'Auto-Sperre aus – dafür braucht es ein Passwort' }
@@ -152,6 +158,19 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
                   {v.aw === 'Kamera' && <Input type="number" min={0} title="Kamera-Nr. (0 = Standard)" aria-label="Kamera-Nummer" className="w-16" value={v.awc} onChange={(e) => setV({ ...v, awc: +e.target.value })} />}
                 </div>
               </Row>
+            )}
+            {wb && (
+              <>
+                <Separator />
+                <div className="grid gap-1.5">
+                  <Label htmlFor="wbn">Netz-Browser läuft über</Label>
+                  <NativeSelect id="wbn" value={wbn} onChange={(e) => setWbn(e.target.value)}>
+                    {wb.opts.map((o) => <option key={o}>{o}</option>)}
+                  </NativeSelect>
+                  <span className="text-xs text-muted-foreground">Der Browser aus der Salesforce-Leiste geht nur über dieses Netz (z. B. ein WLAN). Ist es nicht verbunden, bleibt er gesperrt.</span>
+                </div>
+                <Separator />
+              </>
             )}
             <div className="grid gap-1.5">
               <Label htmlFor="lauf">Laufband-Text im Sperrbildschirm (leer = aus)</Label>
